@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #121517;
+    color: #efeae0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:focus-visible {
+    outline: 2px solid #d4a24c;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes veil-flip {
+  0% {
+    transform: perspective(600px) rotateY(90deg) scale(0.92);
+    opacity: 0.4;
+  }
+  55% {
+    transform: perspective(600px) rotateY(-10deg) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(600px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes veil-pop {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.5;
+  }
+  65% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes veil-ring {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes veil-smoke {
+  0% {
+    transform: scale(0.55) rotate(0deg);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.08) rotate(25deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35) rotate(55deg);
+    opacity: 0;
+  }
+}
+
+@keyframes veil-snare {
+  0% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(0.94);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes veil-toast {
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes veil-capture {
+  0% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.anim-reveal-flip {
+  animation: veil-flip 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-piece-pop {
+  animation: veil-pop 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-reveal-ring {
+  animation: veil-ring 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-smoke-burst {
+  animation: veil-smoke 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-snare-snap {
+  animation: veil-snare 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-toast {
+  animation: veil-toast 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-capture {
+  animation: veil-capture 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-reveal-flip,
+  .anim-piece-pop,
+  .anim-reveal-ring,
+  .anim-smoke-burst,
+  .anim-snare-snap,
+  .anim-toast,
+  .anim-capture {
+    animation: none !important;
+    transition: none !important;
+  }
+}
