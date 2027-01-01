@@ -14,6 +14,8 @@ import {
   getPieceAt,
   isSquareAttackedByRevealed,
   otherPlayer,
+  positionKey,
+  REPETITION_LIMIT,
 } from './engine';
 
 export type AIDecision =
@@ -289,6 +291,39 @@ export function chooseAIMove(
         )
       ) {
         score += 10;
+      }
+    }
+
+    // Avoid shuffling back into positions already seen: push for progress
+    // instead of looping, and never walk into a repetition draw casually.
+    // Uses only the AI's own simulated board, so no hidden info leaks in.
+    const seen =
+      state.positionCounts?.[
+        positionKey(afterPieces, enemyColor, state.snares, state.resources)
+      ] ?? 0;
+    if (seen > 0) {
+      score -= 30 * seen;
+      if (seen + 1 >= REPETITION_LIMIT) score -= 120;
+    }
+
+    // The longer nothing has happened, the more the AI wants action: a
+    // capture, a reveal, or a step toward the enemy Crown. This keeps
+    // cautious AI-vs-AI (and AI-vs-human) games from drifting into a
+    // no-progress draw.
+    const urgency = Math.min(1, (state.quietPlies ?? 0) / 30);
+    if (urgency > 0) {
+      if (target) score += 25 * urgency;
+      if (move.kind === 'reveal') score += 10 * urgency;
+      if (enemyCrown && move.kind !== 'swap') {
+        const before = Math.max(
+          Math.abs(move.from.row - enemyCrown.row),
+          Math.abs(move.from.col - enemyCrown.col),
+        );
+        const after = Math.max(
+          Math.abs(move.to.row - enemyCrown.row),
+          Math.abs(move.to.col - enemyCrown.col),
+        );
+        score += (before - after) * 6 * urgency;
       }
     }
 

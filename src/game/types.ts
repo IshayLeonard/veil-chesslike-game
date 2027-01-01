@@ -92,9 +92,15 @@ export interface GameState {
   lastMove: { from: Coord; to: Coord } | null;
   winner: PlayerColor | null;
   winReason: string | null;
+  /** True when the match ended without a winner (repetition or no progress). */
+  isDraw: boolean;
+  /** How many times each position has occurred (see positionKey in engine). */
+  positionCounts: Record<string, number>;
+  /** Plies in a row with no capture, reveal, snare or Shroud. */
+  quietPlies: number;
   surpriseBanner: {
     id: number;
-    tone: 'reveal' | 'snare' | 'shroud' | 'check' | 'win';
+    tone: 'reveal' | 'snare' | 'shroud' | 'check' | 'win' | 'draw';
     title: string;
     detail: string;
   } | null;

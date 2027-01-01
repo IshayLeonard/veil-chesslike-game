@@ -144,16 +144,14 @@ export default function App() {
           (h) => h.player === 'white' && Boolean(h.revealedType),
         ).length;
         const snaresHit = finalState.history.filter((h) => h.snareTriggered).length;
-        const isHumanWin =
-          finalState.mode === 'ai'
-            ? finalState.winner === 'white'
-            : finalState.winner === 'white';
+        const isHumanWin = finalState.winner === 'white';
+        const isHumanLoss = !finalState.isDraw && !isHumanWin;
         const next: StoredStats = {
           gamesPlayed: prev.gamesPlayed + 1,
           wins: prev.wins + (isHumanWin ? 1 : 0),
           losses:
             finalState.mode === 'ai'
-              ? prev.losses + (!isHumanWin ? 1 : 0)
+              ? prev.losses + (isHumanLoss ? 1 : 0)
               : prev.losses,
           fastestWinTurns:
             isHumanWin &&
@@ -170,6 +168,13 @@ export default function App() {
     },
     [],
   );
+
+  // A draw can also end the match on a Shroud or a pass, which don't go
+  // through applyMoveResult, so record every finished match here too.
+  // recordOutcome ignores repeat calls for the same match.
+  useEffect(() => {
+    if (game.phase === 'GAME_OVER') recordOutcome(game);
+  }, [game, recordOutcome]);
 
   // Keyboard escape closes rules or cancels active selection / shroud mode
   useEffect(() => {
@@ -298,7 +303,9 @@ export default function App() {
           result.state.mode === 'ai'
             ? result.state.winner === 'white'
             : true;
-        if (humanWon) sound.playVictory();
+        if (result.state.isDraw) {
+          // No fanfare for a draw
+        } else if (humanWon) sound.playVictory();
         else sound.playDefeat();
         recordOutcome(result.state);
       } else if (result.snaredNow) {
@@ -808,7 +815,9 @@ export default function App() {
               className="mt-2 text-3xl font-semibold text-[#F6F1E6]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              {game.mode === 'ai'
+              {game.isDraw
+                ? 'Draw'
+                : game.mode === 'ai'
                 ? game.winner === 'white'
                   ? 'Victory'
                   : 'Defeat'
