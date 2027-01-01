@@ -17,6 +17,71 @@ import {
   Snare,
 } from './types';
 
+let bannerSeq = 1;
+
+/** A position that repeats this many times (same player to move) is a draw. */
+export const REPETITION_LIMIT = 3;
+/** Plies with no capture, reveal, snare or Shroud before the match is drawn (30 full turns). */
+export const QUIET_PLY_LIMIT = 60;
+
+/**
+ * Identifies a position for the repetition rule: whose turn it is, every
+ * piece's square and veil state, which snares have fired and who still has
+ * a Shroud. Stun counters are left out on purpose, so the AI can compute the
+ * same key from public information.
+ */
+export function positionKey(
+  pieces: Piece[],
+  turn: PlayerColor,
+  snares: Snare[],
+  resources: GameState['resources'],
+): string {
+  const ps = pieces
+    .map((p) => `${p.id}@${p.row}${p.col}${p.revealed ? 'r' : 'v'}`)
+    .sort()
+    .join(',');
+  const sn = snares.map((s) => (s.triggered ? 1 : 0)).join('');
+  const sh = `${resources.white.shroudAvailable ? 1 : 0}${resources.black.shroudAvailable ? 1 : 0}`;
+  return `${turn}|${ps}|${sn}|${sh}`;
+}
+
+/**
+ * Records the new position and ends the match as a draw if it has now
+ * repeated REPETITION_LIMIT times, or if QUIET_PLY_LIMIT plies passed with
+ * no progress. Call this on every state produced by a turn.
+ */
+export function applyDrawRules(next: GameState, progress: boolean): GameState {
+  if (next.phase === 'GAME_OVER') return next;
+  const key = positionKey(next.pieces, next.turn, next.snares, next.resources);
+  const count = (next.positionCounts[key] ?? 0) + 1;
+  const positionCounts = { ...next.positionCounts, [key]: count };
+  const quietPlies = progress ? 0 : next.quietPlies + 1;
+
+  let winReason: string | null = null;
+  if (count >= REPETITION_LIMIT) {
+    winReason = 'Draw: the same position came up three times.';
+  } else if (quietPlies >= QUIET_PLY_LIMIT) {
+    winReason = `Draw: ${QUIET_PLY_LIMIT / 2} turns passed with no capture, reveal or snare.`;
+  }
+
+  if (!winReason) return { ...next, positionCounts, quietPlies };
+  return {
+    ...next,
+    positionCounts,
+    quietPlies,
+    phase: 'GAME_OVER',
+    isDraw: true,
+    winner: null,
+    winReason,
+    surpriseBanner: {
+      id: ++bannerSeq,
+      tone: 'draw',
+      title: 'Draw',
+      detail: winReason,
+    },
+  };
+}
+
 export function otherPlayer(p: PlayerColor): PlayerColor {
   return p === 'white' ? 'black' : 'white';
 }
@@ -155,6 +220,9 @@ export function createInitialGame(
     lastMove: null,
     winner: null,
     winReason: null,
+    isDraw: false,
+    positionCounts: {},
+    quietPlies: 0,
     surpriseBanner: null,
     nextPhaseAfterCurtain: 'SETUP',
     setupPlayer: 'white',
@@ -452,8 +520,6 @@ export interface MoveExecutionResult {
   };
 }
 
-let bannerSeq = 1;
-
 export function executeMove(
   state: GameState,
   move: LegalMove,
@@ -664,8 +730,7 @@ export function executeMove(
     };
   }
 
-  return {
-    state: {
+  const nextState: GameState = {
       ...state,
       phase,
       turn: crownCaptured ? active : nextTurn,
@@ -679,7 +744,13 @@ export function executeMove(
       winReason,
       surpriseBanner,
       checkPlayers,
-    },
+  };
+
+  return {
+    state: applyDrawRules(
+      nextState,
+      Boolean(capturedPiece) || revealedNow || snaredNow,
+    ),
     record,
     revealedNow,
     snaredNow,
@@ -755,7 +826,7 @@ export function executeShroud(
   nextResources[active].shroudAvailable = false;
 
   return {
-    state: {
+    state: applyDrawRules({
       ...state,
       turn: opponent,
       turnNumber: active === 'black' ? state.turnNumber + 1 : state.turnNumber,
@@ -770,7 +841,7 @@ export function executeShroud(
         detail: `${playerName} veiled ${algA} and ${algB}. Did they swap or bluff?`,
       },
       checkPlayers,
-    },
+    }, true),
     coords: [posA, posB],
   };
 }
@@ -787,7 +858,7 @@ export function passTurnStunned(state: GameState): GameState {
       : { ...p },
   );
 
-  return {
+  return applyDrawRules({
     ...state,
     turn: opponent,
     turnNumber: active === 'black' ? state.turnNumber + 1 : state.turnNumber,
@@ -806,7 +877,7 @@ export function passTurnStunned(state: GameState): GameState {
       white: isCrownVisiblyChecked(nextPieces, 'white'),
       black: isCrownVisiblyChecked(nextPieces, 'black'),
     },
-  };
+  }, false);
 }
 
 /**

@@ -157,7 +157,9 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
             style={{ fontFamily: 'var(--font-display)' }}
           >
             {state.phase === 'GAME_OVER'
-              ? state.winner === 'white'
+              ? state.isDraw
+                ? 'Draw'
+                : state.winner === 'white'
                 ? 'White wins'
                 : 'Black wins'
               : aiThinking
